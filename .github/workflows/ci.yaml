@@ -20,9 +20,9 @@ jobs:
           - '8.2'
           - '8.3'
           - '8.4'
+          - '8.5'
         dependencies:
           - stable
-          - beta
         experimental: [ false ]
         include:
           - description: 'stable dependencies'
@@ -30,8 +30,6 @@ jobs:
           - description: 'lowest dependencies'
             dependencies: lowest
             php: '8.1'
-          - description: 'beta/RC dependencies'
-            dependencies: beta
           # - description: 'nightly with stable dependencies'
           #   php: 8.5
           #   experimental: true
@@ -39,7 +37,7 @@ jobs:
     name: PHP ${{ matrix.php }} ${{ matrix.description }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2

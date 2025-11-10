@@ -32,6 +32,7 @@ $application->get('doctrine:schema:create')->run(new StringInput('--quiet'), $ou
 
 // Fill some basic fixtures
 $em = $kernel->getContainer()->get('doctrine')->getManager();
+
 $companies = [];
 for ($i = 0; 5 !== $i; ++$i) {
     $companies[] = $company = new Company('Company ' . $i);

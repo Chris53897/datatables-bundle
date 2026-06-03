@@ -62,7 +62,8 @@
     "symfony/yaml": "^7.4|^8.0"
   },
   "conflict": {
-    "doctrine/orm": "^3.0 <3.3"
+    "doctrine/orm": "^3.0 <3.3",
+    "symfony/twig-bridge": "<6.4.19"
   },
   "suggest": {
     "doctrine/doctrine-bundle": "For integrated access to Doctrine object managers",

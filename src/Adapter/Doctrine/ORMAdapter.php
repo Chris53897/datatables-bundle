@@ -110,11 +110,12 @@ class ORMAdapter extends AbstractAdapter
         /** @var Query\Expr\From $fromClause */
         $fromClause = $builder->getDQLPart('from')[0];
         $identifier = "{$fromClause->getAlias()}.{$this->metadata->getSingleIdentifierFieldName()}";
-        $query->setTotalRows($this->getCount($builder, $identifier));
+        $query->setTotalRows($totalRows = $this->getCount($builder, $identifier));
 
-        // Get record count after filtering
+        // Get record count after filtering, unless the criteria added no condition
+        $dql = $builder->getDQL();
         $this->buildCriteria($builder, $state);
-        $query->setFilteredRows($this->getCount($builder, $identifier));
+        $query->setFilteredRows($builder->getDQL() === $dql ? $totalRows : $this->getCount($builder, $identifier));
 
         // Perform mapping of all referred fields and implied fields
         $aliases = $this->getAliases($query);

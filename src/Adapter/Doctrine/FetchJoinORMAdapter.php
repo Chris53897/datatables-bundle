@@ -79,15 +79,17 @@ class FetchJoinORMAdapter extends ORMAdapter
         $identifier = "{$fromClause->getAlias()}.{$this->metadata->getSingleIdentifierFieldName()}";
 
         // Use simpler (faster) total count query if the user wanted so...
+        $totalRows = null;
         if ($this->useSimpleTotal) {
             $query->setTotalRows($this->getSimpleTotalCount($builder));
         } else {
-            $query->setTotalRows($this->getCount($builder, $identifier));
+            $query->setTotalRows($totalRows = $this->getCount($builder, $identifier));
         }
 
-        // Get record count after filtering
+        // Get record count after filtering, unless the criteria added no condition to the counted query
+        $dql = $builder->getDQL();
         $this->buildCriteria($builder, $state);
-        $query->setFilteredRows($this->getCount($builder, $identifier));
+        $query->setFilteredRows(null !== $totalRows && $builder->getDQL() === $dql ? $totalRows : $this->getCount($builder, $identifier));
 
         // Perform mapping of all referred fields and implied fields
         $aliases = $this->getAliases($query);

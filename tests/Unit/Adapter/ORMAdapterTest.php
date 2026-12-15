@@ -15,6 +15,8 @@ namespace Tests\Unit\Adapter;
 use Doctrine\Deprecations\Deprecation;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\QueryException;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
 use Omines\DataTablesBundle\Adapter\Doctrine\Event\ORMAdapterQueryEvent;
 use Omines\DataTablesBundle\Adapter\Doctrine\FetchJoinORMAdapter;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
@@ -110,6 +112,64 @@ class ORMAdapterTest extends KernelTestCase
     {
         yield 'ORMAdapter' => [ORMAdapter::class];
         yield 'FetchJoinORMAdapter' => [FetchJoinORMAdapter::class];
+    }
+
+    /**
+     * @param 'ORMAdapter'|'FetchJoinORMAdapter' $adapter
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('provideCountCases')]
+    public function testTheRowsAreCountedAgainOnlyWhenTheSearchAddsAConditionToTheQuery(string $adapter, string $search, int $expectedCounts, int $expectedFiltered, array $options = []): void
+    {
+        $registry = self::getContainer()->get('doctrine');
+        $this->assertInstanceOf(ManagerRegistry::class, $registry);
+        if ('ORMAdapter' === $adapter) {
+            $counter = new class($registry) extends ORMAdapter {
+                public int $counts = 0;
+
+                protected function getCount(QueryBuilder $queryBuilder, mixed $identifier): int
+                {
+                    ++$this->counts;
+
+                    return parent::getCount($queryBuilder, $identifier);
+                }
+            };
+        } else {
+            $counter = new class($registry) extends FetchJoinORMAdapter {
+                public int $counts = 0;
+
+                public function getCount(QueryBuilder $queryBuilder, mixed $identifier): int
+                {
+                    ++$this->counts;
+
+                    return parent::getCount($queryBuilder, $identifier);
+                }
+            };
+        }
+
+        $datatable = $this->factory->create()
+            ->add('firstName', TextColumn::class, ['searchable' => true, 'globalSearchable' => true])
+            ->setAdapter($counter, ['entity' => Employee::class] + $options)
+            ->setMethod(Request::METHOD_GET);
+        $datatable->handleRequest(Request::create('/?_dt=' . $datatable->getName() . '&search[value]=' . $search));
+        $result = $datatable->getAdapter()->getData($datatable->getState());
+
+        $this->assertSame($expectedCounts, $counter->counts);
+        $this->assertSame(125, $result->getTotalRecords());
+        $this->assertSame($expectedFiltered, $result->getTotalDisplayRecords());
+    }
+
+    /**
+     * @return iterable<string, array{0: 'ORMAdapter'|'FetchJoinORMAdapter', 1: string, 2: int, 3: int, 4?: array<string, mixed>}>
+     */
+    public static function provideCountCases(): iterable
+    {
+        yield 'ORMAdapter without search' => ['ORMAdapter', '', 1, 125];
+        yield 'ORMAdapter with search' => ['ORMAdapter', 'FirstName99', 2, 1];
+        yield 'FetchJoinORMAdapter without search' => ['FetchJoinORMAdapter', '', 1, 125];
+        yield 'FetchJoinORMAdapter with search' => ['FetchJoinORMAdapter', 'FirstName99', 2, 1];
+        // the simple total query ignores the joins and conditions of the query builder, so the filtered rows are still counted
+        yield 'FetchJoinORMAdapter with simple total' => ['FetchJoinORMAdapter', '', 1, 125, ['simple_total_query' => true]];
     }
 
     public function testORMAdapterQueryEvent(): void

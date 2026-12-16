@@ -14,6 +14,8 @@ namespace Omines\DataTablesBundle\Adapter;
 
 use Omines\DataTablesBundle\Column\AbstractColumn;
 use Omines\DataTablesBundle\DataTableState;
+use Symfony\Component\PropertyAccess\Exception\AccessException;
+use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
 
@@ -50,7 +52,7 @@ abstract class AbstractAdapter implements AdapterInterface
 
                 /** @var AbstractColumn $column */
                 foreach ($propertyMap as list($column, $mapping)) {
-                    $value = ($mapping && $this->accessor->isReadable($result, $mapping)) ? $this->accessor->getValue($result, $mapping) : null;
+                    $value = $mapping ? $this->readValue($result, $mapping) : null;
                     $row[$column->getName()] = $column->transform($value, $result, raw: $raw);
                 }
                 if (null !== $transformer) {
@@ -65,6 +67,18 @@ abstract class AbstractAdapter implements AdapterInterface
         }
 
         return new ResultSet($data, $query->getTotalRows(), $query->getFilteredRows());
+    }
+
+    /**
+     * isReadable() reads the value too, so a check before getValue() would read each value twice.
+     */
+    private function readValue(mixed $result, string $mapping): mixed
+    {
+        try {
+            return $this->accessor->getValue($result, $mapping);
+        } catch (AccessException|UnexpectedTypeException) {
+            return null;
+        }
     }
 
     /**

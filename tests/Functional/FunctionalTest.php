@@ -165,22 +165,24 @@ class FunctionalTest extends WebTestCase
     }
 
     #[DataProvider('languageInCDNProvider')]
-    public function testLanguageInCDN(string $locale): void
+    public function testLanguageInCDN(string $locale, string $file): void
     {
         $this->client->request('GET', sprintf('/%s/translation?cdn', $locale));
         $this->assertSuccessful($response = $this->client->getResponse());
 
         $content = $response->getContent();
         $this->assertStringContainsString('"name":"CDN"', $content);
-        $this->assertStringContainsString('"options":{"language":{"url"', $content);
+        $this->assertStringContainsString(sprintf('i18n\/%s"}', $file), $content);
     }
 
     public static function languageInCDNProvider(): array
     {
         return [
-            ['en'],
-            ['de'],
-            ['fr_FR'],
+            ['en', 'en-GB.json'],
+            ['de', 'de-DE.json'],
+            ['es', 'es-ES.json'],
+            ['pl', 'pl.json'],
+            ['fr_FR', 'fr-FR.json'],
         ];
     }
 
